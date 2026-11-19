@@ -1,0 +1,188 @@
+#include <iostream>
+#include <cstring>  
+#include <string>   
+using namespace std;
+
+class Produs {
+private:
+    char* denumire;  
+    float pret;
+    int stoc;
+
+    
+    static char* copiazaText(const char* text) {
+        size_t nrCaractere = strlen(text) + 1;
+        char* textNou = new char[nrCaractere];
+        memcpy(textNou, text, nrCaractere);
+        return textNou;
+    }
+
+public:
+    // 1. Constructor default
+    Produs() {
+        denumire = copiazaText("Necunoscut");
+        pret = 0.0f;
+        stoc = 0;
+    }
+
+    // 2. Constructor cu parametri
+    Produs(const char* nume, float pretInitial, int stocInitial) {
+        denumire = copiazaText(nume);
+        pret = 0.0f;
+        stoc = 0;
+
+        setPret(pretInitial);
+        setStoc(stocInitial);
+    }
+
+    // 3. Constructor de copiere
+    Produs(const Produs& sursa) {
+        denumire = copiazaText(sursa.denumire);  // Copie profunda
+        pret = sursa.pret;
+        stoc = sursa.stoc;
+    }
+
+    // 4. Getteri
+    const char* getDenumire() const {
+        return denumire;
+    }
+
+    float getPret() const {
+        return pret;
+    }
+
+    int getStoc() const {
+        return stoc;
+    }
+
+    // 5. Setteri
+    void setDenumire(const char* numeNou) {
+        char* textNou = copiazaText(numeNou);  
+        delete[] denumire;                     
+        denumire = textNou;                    
+    }
+
+    void setPret(float pretNou) {
+        if (pretNou >= 0) {
+            pret = pretNou;
+        }
+    }
+
+    void setStoc(int stocNou) {
+        if (stocNou >= 0) {
+            stoc = stocNou;
+        }
+    }
+
+    // 6. Metoda de calcul
+    float calculeazaValoareStoc() const {
+        return pret * stoc;
+    }
+
+    // 7. Operator = :
+    Produs& operator=(const Produs& sursa) {
+        if (this != &sursa) {
+            setDenumire(sursa.denumire);  // Copiaza textul si il elibereaza pe cel vechi
+            pret = sursa.pret;
+            stoc = sursa.stoc;
+        }
+        return *this;
+    }
+
+    // 8. Operator ! 
+    bool operator!() const {
+        return stoc == 0;
+    }
+
+    // 9. Operator *= 
+    Produs& operator*=(float factor) {
+        if (factor >= 0) {
+            pret *= factor;
+        }
+        return *this;
+    }
+
+    // 10. Operator << 
+    friend ostream& operator<<(ostream& out, const Produs& p) {
+        out << p.denumire << " | Pret: " << p.pret
+            << " lei | Stoc: " << p.stoc << " bucati";
+        return out;
+    }
+
+    // 11. Operator >> 
+    friend istream& operator>>(istream& in, Produs& p) {
+        string numeNou;
+        float pretNou;
+        int stocNou;
+
+        if (getline(in >> ws, numeNou) && (in >> pretNou >> stocNou)) {
+            if (pretNou >= 0 && stocNou >= 0) {
+                p.setDenumire(numeNou.c_str());
+                p.setPret(pretNou);
+                p.setStoc(stocNou);
+            } else {
+                in.setstate(ios::failbit);
+            }
+        }
+        return in;
+    }
+
+    // 12. Destructor
+    ~Produs() {
+        delete[] denumire;
+    }
+};
+
+int main() {
+    // Constructor default
+    Produs rezerva;
+    cout << "Rezerva initiala: " << rezerva << endl;
+
+    // Constructor cu parametri
+    Produs pix("Pix", 3.5f, 50);
+
+    // Constructor de copiere
+    Produs copie = pix;
+
+    // Setteri
+    copie.setDenumire("Pix albastru");
+    copie.setPret(4.0f);
+    copie.setStoc(10);
+
+    // Getteri
+    cout << "Copia: " << copie.getDenumire()
+         << ", " << copie.getPret() << " lei, "
+         << copie.getStoc() << " bucati" << endl;
+
+    
+    cout << "Originalul: " << pix << endl;
+    cout << "Valoarea stocului de pixuri: "
+         << pix.calculeazaValoareStoc() << " lei" << endl;
+
+    // Operator =
+    rezerva = pix;
+
+    // Operator *= 
+    pix *= 2;
+    cout << "Pix dupa dublare: " << pix << endl;
+    cout << "Rezerva dupa dublarea pretului pixului: " << rezerva << endl;
+
+    // Operator ! 
+    Produs produsGol;
+    if (!produsGol) {
+        cout << "Produsul nu mai are bucati in stoc." << endl;
+    }
+
+    // Operatorii >> si <<
+    Produs caiet;
+    cout << "Scrie denumirea si apasa Enter." << endl;
+    cout << "Apoi scrie pretul si stocul, separate prin spatiu:" << endl;
+
+    if (cin >> caiet) {
+        cout << "Ai introdus: " << caiet << endl;
+    } else {
+        cout << "Date invalide." << endl;
+    }
+
+    return 0;  // Destructorii obiectelor locale se apeleaza automat.
+}
