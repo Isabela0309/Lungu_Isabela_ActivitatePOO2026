@@ -1,0 +1,152 @@
+#define _CRT_SECURE_NO_WARNINGS
+#include <iostream>
+#include <cstring>
+using namespace std;
+
+class Parfum {
+private:
+    char* nume;
+    float pret;
+
+public:
+    // Constructor fara parametri
+    Parfum() : nume(nullptr), pret(0) {
+        setNume("Necunoscut");
+    }
+
+    // Constructor cu parametri
+    Parfum(const char* nume, float pret) : nume(nullptr), pret(0) {
+        setNume(nume);
+        setPret(pret);
+    }
+
+    // Constructor de copiere
+    Parfum(const Parfum& p) : nume(nullptr), pret(p.pret) {
+        setNume(p.nume);
+    }
+
+    // Operator de atribuire
+    Parfum& operator=(const Parfum& p) {
+        if (this != &p) {
+            setNume(p.nume);
+            pret = p.pret;
+        }
+        return *this;
+    }
+
+    const char* getNume() const {
+        return nume;
+    }
+
+    float getPret() const {
+        return pret;
+    }
+
+    void setNume(const char* numeNou) {
+        if (numeNou == nullptr || numeNou[0] == '\0') {
+            numeNou = "Necunoscut";
+        }
+
+        char* copie = new char[strlen(numeNou) + 1];
+        strcpy(copie, numeNou);
+
+        delete[] nume;
+        nume = copie;
+    }
+
+    void setPret(float pretNou) {
+        if (pretNou >= 0) {
+            pret = pretNou;
+        }
+    }
+
+    virtual void afisare() const {
+        cout << "Nume: " << nume << endl;
+        cout << "Pret parfum: " << pret << " lei" << endl;
+    }
+
+    virtual ~Parfum() {
+        delete[] nume;
+    }
+};
+
+class ParfumDeLux : public Parfum {
+private:
+    float costAmbalaj;
+
+public:
+    // Constructor fara parametri
+    ParfumDeLux() : Parfum(), costAmbalaj(0) {
+    }
+
+    // Constructor cu parametri
+    ParfumDeLux(const char* nume, float pret, float costAmbalaj)
+        : Parfum(nume, pret), costAmbalaj(0) {
+        setCostAmbalaj(costAmbalaj);
+    }
+
+    // Constructor de copiere
+    ParfumDeLux(const ParfumDeLux& p)
+        : Parfum(p), costAmbalaj(p.costAmbalaj) {
+    }
+
+    // Operator de atribuire
+    ParfumDeLux& operator=(const ParfumDeLux& p) {
+        if (this != &p) {
+            Parfum::operator=(p);         // Copiaza numele si pretul.
+            costAmbalaj = p.costAmbalaj;  // Copiaza atributul propriu.
+        }
+        return *this;
+    }
+
+    float getCostAmbalaj() const {
+        return costAmbalaj;
+    }
+
+    void setCostAmbalaj(float costNou) {
+        if (costNou >= 0) {
+            costAmbalaj = costNou;
+        }
+    }
+
+    float calculeazaPretTotal() const {
+        return getPret() + costAmbalaj;
+    }
+
+    void afisare() const override {
+        Parfum::afisare();
+        cout << "Cost ambalaj: " << costAmbalaj << " lei" << endl;
+        cout << "Pret total: " << calculeazaPretTotal() << " lei" << endl;
+    }
+
+    
+    ~ParfumDeLux() override = default;
+};
+
+int main() {
+    cout << "1. Constructor fara parametri" << endl;
+    ParfumDeLux p1;
+    p1.afisare();
+
+    cout << "\n2. Constructor cu parametri" << endl;
+    ParfumDeLux p2("Babycat", 900, 50);
+    p2.afisare();
+
+    cout << "\n3. Constructor de copiere" << endl;
+    ParfumDeLux p3(p2);
+    p3.setNume("Italica");
+    p3.setPret(750);
+    p3.setCostAmbalaj(30);
+    p3.afisare();
+
+    cout << "\n4. Verificare: originalul a ramas neschimbat" << endl;
+    cout << "Nume original: " << p2.getNume() << endl;
+    cout << "Pret original: " << p2.getPret() << " lei" << endl;
+    cout << "Ambalaj original: " << p2.getCostAmbalaj() << " lei" << endl;
+
+    cout << "\n5. Operator de atribuire" << endl;
+    p1 = p3;
+    p1.afisare();
+
+    return 0;
+}
