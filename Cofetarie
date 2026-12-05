@@ -1,0 +1,158 @@
+#include <cassert>
+#include <iostream>
+#include <stdexcept>
+#include <string>
+
+
+
+class Cofetarie {
+private:
+    std::string denumire;
+    int nrProduse = 0;
+    double* preturi = nullptr;  // Fiecare obiect detine propriul tablou de preturi.
+
+public:
+    // 1. Constructor implicit
+    Cofetarie() : denumire("Necunoscuta") {}
+
+    // 2. Constructor cu parametri
+    Cofetarie(const std::string& denumire, int nrProduse, const double* preturi)
+        : denumire(denumire) {
+        this->setPreturi(nrProduse, preturi);
+    }
+
+
+    Cofetarie(const Cofetarie& sursa)
+        : Cofetarie(sursa.denumire, sursa.nrProduse, sursa.preturi) {}
+
+    
+    Cofetarie& operator=(const Cofetarie& sursa) {
+        if (this != &sursa) {
+            std::string denumireNoua = sursa.denumire;
+            this->setPreturi(sursa.nrProduse, sursa.preturi);
+            this->denumire.swap(denumireNoua);
+        }
+
+        return *this;  // Returneaza obiectul curent prin referinta.
+    }
+
+    // 5. Destructor virtual
+    // delete[] elibereaza tabloul creat cu new[].
+    virtual ~Cofetarie() {
+        delete[] this->preturi;
+    }
+
+    // 6. Getteri
+    const std::string& getDenumire() const {
+        return this->denumire;
+    }
+
+    int getNrProduse() const {
+        return this->nrProduse;
+    }
+
+
+    void setPreturi(int nrProduse, const double* preturi) {
+        if (nrProduse < 0 || (nrProduse > 0 && preturi == nullptr)) {
+            throw std::invalid_argument("Lista de preturi invalida");
+        }
+
+        for (int i = 0; i < nrProduse; i++) {
+            if (preturi[i] < 0) {
+                throw std::invalid_argument("Pret negativ");
+            }
+        }
+
+        double* copie = nrProduse > 0 ? new double[nrProduse] : nullptr;
+
+        for (int i = 0; i < nrProduse; i++) {
+            copie[i] = preturi[i];
+        }
+
+        delete[] this->preturi;
+        this->preturi = copie;
+        this->nrProduse = nrProduse;
+    }
+
+
+    double operator[](int index) const {
+        if (index < 0 || index >= this->nrProduse) {
+            throw std::out_of_range("Index invalid");
+        }
+
+        return this->preturi[index];
+    }
+
+   
+    virtual double totalComanda() const {
+        double total = 0;
+
+        for (int i = 0; i < this->nrProduse; i++) {
+            total += this->preturi[i];
+        }
+
+        return total;
+    }
+};
+
+
+
+
+class CofetarieCuLivrare : public Cofetarie {
+private:
+    double taxaLivrare;
+
+public:
+ 
+    CofetarieCuLivrare(const std::string& denumire, int nrProduse,
+                       const double* preturi, double taxaLivrare)
+        : Cofetarie(denumire, nrProduse, preturi), taxaLivrare(taxaLivrare) {
+        if (taxaLivrare < 0) {
+            throw std::invalid_argument("Taxa negativa");
+        }
+    }
+
+
+    double totalComanda() const override {
+        return Cofetarie::totalComanda() + this->taxaLivrare;
+    }
+};
+
+
+
+std::ostream& operator<<(std::ostream& out, const Cofetarie& c) {
+    
+    return out << c.getDenumire() << " | " << c.getNrProduse()
+               << " produse | total: " << c.totalComanda() << " lei";
+}
+
+
+
+int main() {
+    double preturi[] = {12, 18, 20};
+
+    Cofetarie magazin("Vanilie", 3, preturi);
+    CofetarieCuLivrare livrare("Vanilie Express", 3, preturi, 8);
+
+    Cofetarie copie = magazin;  
+    Cofetarie atribuita;        
+    atribuita = magazin;       
+
+
+    double preturiNoi[] = {30};
+    magazin.setPreturi(1, preturiNoi);
+
+
+    assert(copie[0] == 12 && atribuita[0] == 12);
+
+    std::cout << magazin << '\n';  // Un produs: 30 lei.
+    std::cout << copie << '\n';    // Trei produse: 12 + 18 + 20 = 50 lei.
+
+   
+    const Cofetarie& referinta = livrare;
+    std::cout << referinta << '\n';  // 50 lei produse + 8 lei livrare.
+
+    assert(referinta.totalComanda() == 58);
+
+    return 0;
+}
